@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "picture-to-pixel",
+    "name": "Picture to Pixel",
     "slug": "picture-to-pixel",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true
     },
@@ -20,6 +20,27 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos so you can pixelate them.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera so you can pixelate a new photo.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos so you can pixelate them.",
+          "savePhotosPermission": "Allow $(PRODUCT_NAME) to save pixelated images to your photos.",
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ],
+      "expo-sharing"
+    ]
   }
 }
