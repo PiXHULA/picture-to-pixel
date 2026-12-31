@@ -3,7 +3,7 @@ import { drawAsImage, ImageFormat, type SkImage } from '@shopify/react-native-sk
 import { File, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
-import { PixelatedImage } from './PixelatedImage';
+import { PixelatedImage, type CircleBackground, type PixelShape } from './PixelatedImage';
 
 const MAX_EXPORT_SIZE = 2048;
 
@@ -15,13 +15,23 @@ export async function renderPixelatedPng(
   image: SkImage,
   columns: number,
   rows: number,
+  shape: PixelShape,
+  background: CircleBackground,
 ): Promise<File> {
   const cellPx = Math.max(1, Math.floor(MAX_EXPORT_SIZE / Math.max(columns, rows)));
   const width = columns * cellPx;
   const height = rows * cellPx;
 
   const output = await drawAsImage(
-    <PixelatedImage image={image} width={width} height={height} columns={columns} rows={rows} />,
+    <PixelatedImage
+      image={image}
+      width={width}
+      height={height}
+      columns={columns}
+      rows={rows}
+      shape={shape}
+      background={background}
+    />,
     { width, height },
   );
   if (!output) {

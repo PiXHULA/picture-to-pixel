@@ -14,13 +14,28 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
 import * as ImagePicker from 'expo-image-picker';
 import { Canvas, useImage } from '@shopify/react-native-skia';
-import { PixelatedImage, rowsForColumns } from './src/PixelatedImage';
+import {
+  Checkerboard,
+  PixelatedImage,
+  rowsForColumns,
+  type CircleBackground,
+  type PixelShape,
+} from './src/PixelatedImage';
 import { renderPixelatedPng, saveToPhotos, shareFile } from './src/exportImage';
 
 const MIN_COLUMNS = 4;
 const MAX_COLUMNS = 256;
 const PRESETS = [16, 32, 50, 100, 200];
 const H_PADDING = 16;
+const SHAPES: { value: PixelShape; label: string }[] = [
+  { value: 'square', label: '■  Squares' },
+  { value: 'circle', label: '●  Circles' },
+];
+const BACKGROUNDS: { value: CircleBackground; label: string }[] = [
+  { value: 'black', label: 'Black' },
+  { value: 'white', label: 'White' },
+  { value: 'transparent', label: 'Transparent' },
+];
 
 export default function App() {
   return (
@@ -34,6 +49,8 @@ function PixelScreen() {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [uri, setUri] = useState<string | null>(null);
   const [columns, setColumns] = useState(50);
+  const [shape, setShape] = useState<PixelShape>('square');
+  const [background, setBackground] = useState<CircleBackground>('black');
   const [showOriginal, setShowOriginal] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -77,7 +94,7 @@ function PixelScreen() {
       if (!image) return;
       setBusy(true);
       try {
-        const file = await renderPixelatedPng(image, cols, rows);
+        const file = await renderPixelatedPng(image, cols, rows, shape, background);
         if (action === 'save') {
           await saveToPhotos(file);
           Alert.alert('Saved', 'The pixelated image was saved to your photos.');
@@ -90,7 +107,7 @@ function PixelScreen() {
         setBusy(false);
       }
     },
-    [image, cols, rows],
+    [image, cols, rows, shape, background],
   );
 
   return (
@@ -115,12 +132,17 @@ function PixelScreen() {
               accessibilityLabel="Pixelated image. Press and hold to show the original."
             >
               <Canvas style={canvasSize}>
+                {shape === 'circle' && background === 'transparent' && !showOriginal && (
+                  <Checkerboard />
+                )}
                 <PixelatedImage
                   image={image}
                   width={canvasSize.width}
                   height={canvasSize.height}
                   columns={cols}
                   rows={rows}
+                  shape={shape}
+                  background={background}
                   showOriginal={showOriginal}
                 />
               </Canvas>
@@ -128,8 +150,15 @@ function PixelScreen() {
             <Text style={styles.hint}>Press and hold the image to compare with the original</Text>
 
             <View style={styles.controls}>
+              <Segmented options={SHAPES} value={shape} onChange={setShape} />
+              {shape === 'circle' && (
+                <>
+                  <Text style={styles.sectionLabel}>Background</Text>
+                  <Segmented options={BACKGROUNDS} value={background} onChange={setBackground} />
+                </>
+              )}
               <Text style={styles.label}>
-                {cols} × {rows} squares
+                {cols} × {rows} {shape === 'circle' ? 'circles' : 'squares'}
               </Text>
               <Slider
                 style={styles.slider}
@@ -173,6 +202,32 @@ function PixelScreen() {
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View style={styles.segmented} accessibilityRole="radiogroup">
+      {options.map((option) => (
+        <Pressable
+          key={option.value}
+          onPress={() => onChange(option.value)}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: value === option.value }}
+          style={[styles.segment, value === option.value && styles.chipActive]}
+        >
+          <Text style={styles.chipText}>{option.label}</Text>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -223,11 +278,20 @@ const styles = StyleSheet.create({
   label: { color: '#fff', fontSize: 18, fontWeight: '600', textAlign: 'center' },
   slider: { width: '100%', height: 40 },
   small: { color: '#888', fontSize: 12 },
+  sectionLabel: { color: '#888', fontSize: 12, marginBottom: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', gap: 12 },
   presets: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 12 },
   chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: '#2a2a2a' },
   chipActive: { backgroundColor: '#7c5cff' },
   chipText: { color: '#fff', fontWeight: '600' },
+  segmented: {
+    flexDirection: 'row',
+    backgroundColor: '#2a2a2a',
+    borderRadius: 10,
+    padding: 4,
+    marginBottom: 12,
+  },
+  segment: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 8 },
   button: {
     flex: 1,
     backgroundColor: '#7c5cff',
